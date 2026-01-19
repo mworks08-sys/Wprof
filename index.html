@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PROFIT MASTER v14.8</title>
+    <style>
+        body { background: #000; color: #fff; font-family: sans-serif; text-align: center; margin: 0; padding: 10px; line-height: 1.4; }
+        .v-card { background: #111; border: 1px solid #0055ff; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+        .v-btn { width: 100%; background: #0044aa; border: none; color: #fff; height: 50px; border-radius: 10px; font-weight: bold; font-size: 1.1rem; cursor: pointer; }
+        .card { background: #111; border: 1px solid #333; border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+        .lbl { color: #888; font-size: 0.75rem; text-transform: uppercase; margin-bottom: 5px; letter-spacing: 1px; }
+        .num-in { background: transparent; border: none; color: #0f8; font-size: 2.4rem; font-weight: bold; width: 140px; text-align: center; border-bottom: 2px dashed #333; outline: none; padding: 5px 0; }
+        .row { display: flex; justify-content: center; align-items: center; gap: 8px; }
+        button { font-weight: bold; background: #222; color: #fff; border: 1px solid #444; border-radius: 10px; cursor: pointer; }
+        .b-m { width: 60px; height: 55px; font-size: 2rem; }
+        .b-s { width: 45px; height: 45px; font-size: 1rem; color: #aaa; }
+        #ret-b { width: 100%; height: 48px; margin-bottom: 10px; font-size: 0.95rem; border: 1px solid #444; border-radius: 10px; color: #ccc; }
+        .active-ret { background: #f44 !important; border-color: #fff !important; }
+        #res { border: 3px solid #444; border-radius: 15px; padding: 15px; background: #050505; margin-bottom: 12px; }
+        #stat { font-size: 1.8rem; font-weight: bold; margin-bottom: 8px; }
+        .grid { display: flex; justify-content: space-around; border-top: 1px solid #222; padding-top: 10px; }
+        #sum { background: #0a0a0a; border-radius: 15px; padding: 18px; text-align: left; border: 1px solid #222; margin-bottom: 20px; }
+        .s-row { display: flex; justify-content: space-between; margin-bottom: 8px; color: #bbb; border-bottom: 1px solid #1a1a1a; padding-bottom: 4px; }
+        .s-row b { color: #fff; }
+        #ovl { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 1000; overflow-y: auto; padding: 25px; text-align: left; box-sizing: border-box; }
+        .h-box { background: #1a1a1a; border-left: 5px solid #0f8; padding: 15px; font-size: 0.9rem; color: #ccc; margin: 15px 0 25px 0; border-radius: 0 10px 10px 0; }
+        .s-in { width: 100%; padding: 14px; background: #111; border: 1px solid #444; color: #0f8; border-radius: 10px; font-size: 1.2rem; margin-bottom: 20px; box-sizing: border-box; }
+    </style>
+</head>
+<body>
+
+    <div class="v-card">
+        <div class="lbl" style="color:#0055ff">Hlasové zadávání (Cena, Km, Min)</div>
+        <button class="v-btn" id="v-btn" onclick="tryVoice()">🎤 AKTIVOVAT HLAS</button>
+    </div>
+
+    <div class="card">
+        <div class="lbl">ODMĚNA (Kč)</div>
+        <div class="row">
+            <button class="b-s" onclick="u('p',-10)">-10</button>
+            <button class="b-m" onclick="u('p',-1)">-</button>
+            <input type="number" id="p-v" class="num-in" value="0" oninput="c()">
+            <button class="b-m" onclick="u('p',1)">+</button>
+            <button class="b-s" onclick="u('p',10)">+10</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="lbl">VZDALENOST (km)</div>
+        <div class="row">
+            <button class="b-s" onclick="u('k',-5)">-5</button>
+            <button class="b-m" onclick="u('k',-0.1)">-</button>
+            <input type="number" id="k-v" class="num-in" value="0.0" step="0.1" oninput="c()">
+            <button class="b-m" onclick="u('k',0.1)">+</button>
+            <button class="b-s" onclick="u('k',5)">+5</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="lbl">ČAS (min)</div>
+        <div class="row">
+            <button class="b-s" onclick="u('m',-5)">-5</button>
+            <button class="b-m" onclick="u('m',-1)">-</button>
+            <input type="number" id="m-v" class="num-in" value="0" oninput="c()">
+            <button class="b-m" onclick="u('m',1)">+</button>
+            <button class="b-s" onclick="u('m',5)">+5</button>
+        </div>
+    </div>
+
+    <button id="ret-b" onclick="tRet()">🔄 CESTA ZPĚT NENÍ ZAHRNUTA</button>
+
+    <div id="res">
+        <div id="stat">---</div>
+        <div class="grid">
+            <div><small>ČISTÝ ZISK</small><br><b id="z-v" style="font-size:1.3rem">0 Kč</b></div>
+            <div><small>HODINOVKA</small><br><b id="h-v" style="font-size:1.3rem">0 Kč/h</b></div>
+        </div>
+    </div>
+
+    <div style="display:flex; gap:10px; margin-bottom:15px;">
+        <button onclick="save()" style="flex:1; background:#222; height:60px; border:1px solid #555; border-radius:14px; font-weight:bold;">💾 ULOŽIT</button>
+        <button onclick="next()" style="flex:2; background:#0055ff; height:60px; border:none; border-radius:14px; font-size:1.2rem; font-weight:bold;">DALŠÍ ➔</button>
+    </div>
+
+    <div id="sum">
+        <div class="lbl" style="margin-bottom:10px; color:#0f8">Dnešní statistika</div>
+        <div class="s-row"><span>Zakázky:</span> <b id="s-c">0</b></div>
+        <div class="s-row"><span>Čistý zisk celkem:</span> <b id="s-p">0 Kč</b></div>
+        <div class="s-row"><span>Celkem ujeto:</span> <b id="s-k">0 km</b></div>
+        <div class="s-row"><span>Čistý čas práce:</span> <b id="s-t">0 min</b></div>
+        <div class="s-row" style="border:none; margin-top:5px; background:#111; padding:8px; border-radius:5px;">
+            <span style="color:#0055ff; font-weight:bold;">HODINOVKA SMĚNY:</span> 
+            <b id="s-h" style="color:#0055ff; font-size:1.1rem;">0 Kč/h</b>
+        </div>
+        <div class="s-row" style="border:none;">
+            <span>Efektivita:</span> <b id="s-e">0 Kč/km</b>
+        </div>
+        <button onclick="clearShift()" style="width:100%; margin-top:15px; background:none; border:1px solid #333; color:#555; padding:8px; border-radius:8px; font-size:0.8rem;">VYMAZAT SMĚNU</button>
+    </div>
+
+    <button onclick="document.getElementById('ovl').style.display='block'" style="background:#111; border:1px solid #333; color:#aaa; width:100%; padding:15px; border-radius:12px; font-weight:bold; margin-bottom:30px;">⚙ KONFIGURACE NÁKLADŮ</button>
+
+    <div id="ovl">
+        <h2 style="color:#0f8">Nastavení parametrů</h2>
+        <label class="lbl">Spotřeba (l/100km):</label>
+        <input type="number" id="i-c" class="s-in" value="10" step="0.1">
+        <label class="lbl">Cena LPG/Paliva (Kč/l):</label>
+        <input type="number" id="i-p" class="s-in" value="16.5" step="0.1">
+        <div class="h-box">
+            <strong>Amortizace (Kč/km):</strong><br>
+            Servis + pokles ceny vozu.
+        </div>
+        <label class="lbl">Amortizace (Kč/km):</label>
+        <input type="number" id="i-s" class="s-in" value="1.8" step="0.1">
+        <label class="lbl">Cílový výdělek (Kč/h):</label>
+        <input type="number" id="i-g" class="s-in" value="320">
+        <button onclick="closeSet()" style="width:100%; height:60px; background:#0f8; color:#000; border:none; border-radius:15px; font-weight:bold; font-size:1.1rem;">ULOŽIT A ZAVŘÍT</button>
+    </div>
+
+    <script>
+        var isR = false; var dC = 0, dP = 0, dK = 0, dT = 0;
+        function u(t, v) { var el = document.getElementById(t + '-v'); var val = parseFloat(el.value) || 0; if (t === 'k') el.value = (val + v).toFixed(1); else el.value = Math.round(val + v); if(el.value < 0) el.value = 0; c(); }
+        function tRet() { isR = !isR; var b = document.getElementById('ret-b'); b.className = isR ? 'active-ret' : ''; b.innerHTML = isR ? "✅ CESTA ZPĚT ZAHRNUTA" : "🔄 CESTA ZPĚT NENÍ ZAHRNUTA"; c(); }
+        
+        function c() {
+            var p = parseFloat(document.getElementById('p-v').value) || 0; 
+            var k = parseFloat(document.getElementById('k-v').value) || 0; 
+            var m = parseFloat(document.getElementById('m-v').value) || 0;
+            var cons = parseFloat(document.getElementById('i-c').value) || 10; 
+            var pri = parseFloat(document.getElementById('i-p').value) || 16.5; 
+            var amo = parseFloat(document.getElementById('i-s').value) || 1.8; 
+            var goal = parseFloat(document.getElementById('i-g').value) || 320;
+            var rK = isR ? k * 2 : k; 
+            var naklady = rK * ((cons * pri / 100) + amo); 
+            var zisk = p - naklady; 
+            var hod = m > 0 ? Math.round((zisk / m) * 60) : 0;
+            document.getElementById('z-v').innerHTML = Math.round(zisk) + " Kč"; 
+            document.getElementById('h-v').innerHTML = hod + " Kč/h";
+            var st = document.getElementById('stat'), rs = document.getElementById('res');
+            if (p == 0) { st.innerHTML = '---'; st.style.color = '#fff'; rs.style.borderColor = '#444'; }
+            else if (hod >= goal) { st.innerHTML = 'BER TO! ✅'; st.style.color = '#0f8'; rs.style.borderColor = '#0f8'; }
+            else if (hod >= goal * 0.6) { st.innerHTML = 'UŽOVKA ⚠️'; st.style.color = '#fa0'; rs.style.borderColor = '#fa0'; }
+            else { st.innerHTML = 'NEBRAT! ❌'; st.style.color = '#f44'; rs.style.borderColor = '#f44'; }
+        }
+
+        function save() { 
+            var zVal = parseInt(document.getElementById('z-v').innerHTML) || 0; 
+            var kVal = parseFloat(document.getElementById('k-v').value) || 0;
+            var mVal = parseInt(document.getElementById('m-v').value) || 0;
+            if (zVal != 0 || kVal > 0) { 
+                dC++; dP += zVal; dK += (isR ? kVal * 2 : kVal); dT += mVal;
+                updateSum(); saveToStorage(); next(); 
+            } 
+        }
+
+        function updateSum() { 
+            document.getElementById('s-c').innerHTML = dC; 
+            document.getElementById('s-p').innerHTML = Math.round(dP) + " Kč"; 
+            document.getElementById('s-k').innerHTML = dK.toFixed(1) + " km";
+            document.getElementById('s-t').innerHTML = dT + " min";
+            
+            var avgHod = dT > 0 ? Math.round((dP / dT) * 60) : 0;
+            document.getElementById('s-h').innerHTML = avgHod + " Kč/h";
+            
+            var eff = dK > 0 ? (dP / dK).toFixed(2) : "0.00"; 
+            document.getElementById('s-e').innerHTML = eff + " Kč/km"; 
+        }
+
+        function next() { document.getElementById('p-v').value = 0; document.getElementById('k-v').value = 0; document.getElementById('m-v').value = 0; if(isR) tRet(); c(); window.scrollTo(0,0); }
+        function closeSet() { saveToStorage(); document.getElementById('ovl').style.display = 'none'; c(); }
+        
+        function saveToStorage() {
+            var s = { c: document.getElementById('i-c').value, p: document.getElementById('i-p').value, s: document.getElementById('i-s').value, g: document.getElementById('i-g').value };
+            localStorage.setItem('pm_settings_v148', JSON.stringify(s)); 
+            localStorage.setItem('pm_shift_v148', JSON.stringify({ c: dC, p: dP, k: dK, t: dT }));
+        }
+
+        function clearShift() { if(confirm("Smazat celou směnu?")) { dC = 0; dP = 0; dK = 0; dT = 0; updateSum(); saveToStorage(); } }
+
+        function tryVoice() {
+            var btn = document.getElementById('v-btn');
+            var Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!Speech) { btn.innerHTML = "❌ NEPODPOROVÁNO"; return; }
+            var recognition = new Speech();
+            recognition.lang = 'cs-CZ';
+            recognition.onstart = function() { btn.innerHTML = "🔴 POSLOUCHÁM..."; btn.style.background = "#f00"; };
+            recognition.onresult = function(event) {
+                var text = event.results[0][0].transcript.replace(',', '.');
+                var nums = text.match(/\d+(\.\d+)?/g);
+                if (nums) {
+                    if (nums[0]) document.getElementById('p-v').value = Math.round(nums[0]);
+                    if (nums[1]) document.getElementById('k-v').value = nums[1];
+                    if (nums[2]) document.getElementById('m-v').value = Math.round(nums[2]);
+                    c();
+                }
+            };
+            recognition.onend = function() { btn.innerHTML = "🎤 AKTIVOVAT HLAS"; btn.style.background = "#0044aa"; };
+            recognition.onerror = function() { btn.innerHTML = "❌ ZKUSTE ZNOVU"; };
+            try { recognition.start(); } catch(e) {}
+        }
+
+        window.onload = function() {
+            var s = JSON.parse(localStorage.getItem('pm_settings_v148'));
+            if(s) { document.getElementById('i-c').value = s.c; document.getElementById('i-p').value = s.p; document.getElementById('i-s').value = s.s; document.getElementById('i-g').value = s.g; }
+            var sh = JSON.parse(localStorage.getItem('pm_shift_v148'));
+            if(sh) { dC = sh.c; dP = sh.p; dK = sh.k; dT = sh.t || 0; updateSum(); }
+            c();
+        };
+    </script>
+</body>
+</html>
